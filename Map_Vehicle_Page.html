@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Vehicle Tracker</title>
+  <style>
+    /* Add some styles for your buttons and map */
+    #map {
+      height: 90vh;
+      width: 100%;
+    }
+    .buttons {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-around;
+    }
+    .menu {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+    }
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .dropdown .dropbtn {
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px 16px;
+      font-size: 16px;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #f9f9f9;
+      min-width: 160px;
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      z-index: 1;
+    }
+    .dropdown-content a {
+      color: black;
+      padding: 12px 16px;
+      text-decoration: none;
+      display: block;
+    }
+    .dropdown-content a:hover {background-color: #f1f1f1}
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+    .dropdown:hover .dropbtn {
+      background-color: #3e8e41;
+    }
+  </style>
+</head>
+<body>
+  <div class="menu">
+    <div class="dropdown">
+      <button class="dropbtn">Menu</button>
+      <div class="dropdown-content">
+        <a href="Home_Page.html" id="home-menu">Home</a>
+        <a href="#" id="map-menu">Map</a>
+        <a href="Vehicle_History_Page.html" id="Vehicle-History-menu">Vehicle History</a>
+        <a href="Vehicle_Info_Page.html" id="vehicle-info-menu">Vehicle Info</a>
+        <a href="Drivers Score_Page.html" id="driver-score-menu">Driver's Score</a>
+      </div>
+    </div>
+  </div>
+  <div id="map"></div>
+  <div class="buttons">
+    <button id="overview-btn">Overview All Vehicles</button>
+    <button id="vehicle1-btn">Vehicle 1 Position</button>
+    <button id="vehicle2-btn">Vehicle 2 Position</button>
+    <button id="vehicle3-btn">Vehicle 3 Position</button>
+    <button id="vehicle4-btn">Vehicle 4 Position</button>
+    <button id="vehicle5-btn">Vehicle 5 Position</button>
+    <button id="full-map-btn" disabled>See Full Map</button>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+  
+  <!-- Google Maps API -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCrw_K0_t8zYQO4rp596zclMXdghiEtTe4&callback=initMap" async defer></script>
+
+  <!-- html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <script>
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyC2nQ0q5hZnFbu33UFuDGXWZZwn6tUUdkM",
+      authDomain: "ambulancetracker-f0b9c.firebaseapp.com",
+      databaseURL: "https://ambulancetracker-f0b9c-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "ambulancetracker-f0b9c",
+      storageBucket: "ambulancetracker-f0b9c.appspot.com",
+      messagingSenderId: "972927951327",
+      appId: "1:972927951327:web:2f4e87fda6aa0dbb4c246a",
+      measurementId: "G-TFR7LZYHSC"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+
+    // Get a reference to the database service
+    const database = firebase.database();
+
+    let map;
+    let markers = {
+      'Vehicle 1': null,
+      'Vehicle 2': null,
+      'Vehicle 3': null,
+      'Vehicle 4': null,
+      'Vehicle 5': null
+    };
+
+    let infoWindow;
+
+    const SPEED_LIMIT = 60; // Speed limit in km/h
+
+    function initMap() {
+      map = new google.maps.Map(document.getElementById('map'), {
+        center: {lat: 5.173, lng: 100.477},
+        zoom: 10
+      });
+      infoWindow = new google.maps.InfoWindow();
+      loadMarkers();
+    }
+
+    function loadMarkers() {
+      loadVehicleMarker('Vehicle 1', 'Ambulance');
+      loadVehicleMarker('Vehicle 2', 'Ambulance 2');
+      loadVehicleMarker('Vehicle 3', 'Ambulance 3');
+      loadVehicleMarker('Vehicle 4', 'Ambulance 4');
+      loadVehicleMarker('Vehicle 5', 'Ambulance 5');
+    }
+
+    function loadVehicleMarker(vehicleLabel, ambulanceRef) {
+      const ref = database.ref(ambulanceRef);
+
+      ref.on('value', (snapshot) => {
+        const data = snapshot.val();
+        const position = { lat: parseFloat(data.latitude), lng: parseFloat(data.longitude) };
+
+        // Ensure the speed is a valid number
+        let speed = parseFloat(data.speed);
+        if (isNaN(speed)) {
+          speed = 0;  // Default to 0 km/h if the speed data is invalid
+        }
+
+        if (markers[vehicleLabel]) {
+          markers[vehicleLabel].setPosition(position);
+        } else {
+          markers[vehicleLabel] = new google.maps.Marker({
+            position: position,
+            map: map,
+            title: vehicleLabel, // Changed to "Vehicle" instead of "Ambulance"
+            label: vehicleLabel // Changed to "Vehicle" instead of "Ambulance"
+          });
+        }
+
+        markers[vehicleLabel].addListener('click', function () {
+          const overspeedMessage = speed > SPEED_LIMIT ? `<b>Overspeeding!</b> Speed: ${speed} km/h` : `Speed: ${speed} km/h`;
+          infoWindow.setContent(`<h3>${vehicleLabel}</h3><p>Latitude: ${position.lat}<br>Longitude: ${position.lng}<br>${overspeedMessage}</p>`);
+          infoWindow.open(map, markers[vehicleLabel]);
+        });
+      });
+    }
+
+    // Button event listeners
+    document.getElementById('overview-btn').addEventListener('click', () => {
+      map.setZoom(12);
+      map.setCenter({lat: 5.173, lng: 100.477});
+    });
+
+    document.getElementById('vehicle1-btn').addEventListener('click', () => {
+      if (markers['Vehicle 1']) {
+        map.setZoom(16);
+        map.setCenter(markers['Vehicle 1'].getPosition());
+      }
+    });
+
+    document.getElementById('vehicle2-btn').addEventListener('click', () => {
+      if (markers['Vehicle 2']) {
+        map.setZoom(16);
+        map.setCenter(markers['Vehicle 2'].getPosition());
+      }
+    });
+
+    document.getElementById('vehicle3-btn').addEventListener('click', () => {
+      if (markers['Vehicle 3']) {
+        map.setZoom(16);
+        map.setCenter(markers['Vehicle 3'].getPosition());
+      }
+    });
+
+    document.getElementById('vehicle4-btn').addEventListener('click', () => {
+      if (markers['Vehicle 4']) {
+        map.setZoom(16);
+        map.setCenter(markers['Vehicle 4'].getPosition());
+      }
+    });
+
+    document.getElementById('vehicle5-btn').addEventListener('click', () => {
+      if (markers['Vehicle 5']) {
+        map.setZoom(16);
+        map.setCenter(markers['Vehicle 5'].getPosition());
+      }
+    });
+
+    document.getElementById('full-map-btn').addEventListener('click', () => {
+      console.log('Full map button clicked.');
+      map.addListenerOnce('idle', () => {
+        console.log('Map is idle, taking screenshot.');
+        html2canvas(document.getElementById('map')).then(canvas => {
+          console.log('Screenshot taken.');
+          const link = document.createElement('a');
+          link.href = canvas.toDataURL('image/png');
+          link.download = 'map.png';
+          link.click();
+        }).catch(error => {
+          console.error('Error taking screenshot:', error);
+        });
+      });
+      map.setZoom(12); // Or any desired zoom level
+      map.setCenter({lat: 5.173, lng: 100.477});
+    });
+
+    google.maps.event.addListenerOnce(map, 'idle', function(){
+      document.getElementById('full-map-btn').disabled = false;
+    });
+  </script>
+</body>
+</html>
+

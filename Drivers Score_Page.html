@@ -1,0 +1,359 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Ranking</title>
+    <script src="https://www.gstatic.com/charts/loader.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .menu {
+    position: fixed; /* Ensures the menu stays fixed in place */
+    top: 20px; /* Distance from the top */
+    left: 20px; /* Distance from the left */
+    z-index: 1000; /* Ensures the menu is above other elements */
+    display: flex; /* For alignment consistency */
+    justify-content: center;
+    align-items: center;
+}
+
+.dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown .dropbtn {
+    background-color: #4CAF50; /* Button color */
+    color: white;
+    padding: 10px 20px; /* Increased padding for consistency */
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 5px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow for better visibility */
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    left: 0; /* Align the dropdown menu with the button */
+    top: 100%; /* Position it directly below the button */
+    background-color: #f9f9f9;
+    min-width: 160px;
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+    z-index: 1;
+    border-radius: 5px;
+}
+
+.dropdown-content a {
+    color: black;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+    font-size: 14px; /* Slightly smaller text */
+    text-align: left;
+}
+
+.dropdown-content a:hover {
+    background-color: #f1f1f1;
+}
+
+.dropdown:hover .dropdown-content {
+    display: block; /* Shows dropdown on hover */
+}
+
+.dropdown:hover .dropbtn {
+    background-color: #3e8e41; /* Change button color on hover */
+}
+        .container {
+            width: 80%;
+            max-width: 1000px;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        .period-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        select {
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 150px;
+            cursor: pointer;
+        }
+
+        .ranking-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .driver {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            width: 80%;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+            .driver:hover {
+                background-color: #f1f1f1;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            }
+
+            .driver img {
+                border-radius: 50%;
+                width: 60px;
+                height: 60px;
+                margin-right: 20px;
+            }
+
+        .driver-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+            .driver-info strong {
+                font-size: 18px;
+                color: #333;
+            }
+
+            .driver-info span {
+                font-size: 14px;
+                color: #555;
+            }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Driver Rankings</h1>
+        <div class="period-container">
+            <label for="period">Select Period:</label>
+            <select id="period" onchange="updateRankings()">
+                <option value="day">Today</option>
+                <option value="week">Last Week</option>
+                <option value="month">Last Month</option>
+            </select>
+        </div>
+        <div class="ranking-container" id="ranking-container"></div>
+    </div>
+    <div class="menu">
+        <div class="dropdown">
+            <button class="dropbtn">Menu</button>
+            <div class="dropdown-content">
+                <a href="Home_Page.html" id="home-menu">Home</a>
+                <a href="Map_Vehicle_Page.html" id="map-menu">Map</a>
+                <a href="Vehicle_History_Page.html" id="Vehicle-History-menu">Vehicle History</a>
+                <a href="Vehicle_Info_Page.html" id="Vehicle-Info-menu">Vehicle Info</a>
+                <a href="Drivers Score_Page.html" id="driver-score-menu">Driver's Score</a>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyC2nQ5hZnFbu33UFuDGXWZZwn6tUUdkM",
+            authDomain: "ambulancetracker-f0b9c.firebaseapp.com",
+            databaseURL: "https://ambulancetracker-f0b9c-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "ambulancetracker-f0b9c",
+            storageBucket: "ambulancetracker-f0b9c.appspot.com",
+            messagingSenderId: "972927951327",
+            appId: "1:972927951327:web:2f4e87fda6aa0dbb4c246a"
+        };
+
+        const app = firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const sheetUrls = {
+            1: "https://docs.google.com/spreadsheets/d/1xX-pkRKs0KcyZZPdYdB0OkUkv-DKNu2Z-24Wp85XRfU/gviz/tq?tqx=out:csv&sheet=Sheet1",
+            2: "https://docs.google.com/spreadsheets/d/1xX-pkRKs0KcyZZPdYdB0OkUkv-DKNu2Z-24Wp85XRfU/gviz/tq?tqx=out:csv&sheet=Sheet2",
+            3: "https://docs.google.com/spreadsheets/d/1xX-pkRKs0KcyZZPdYdB0OkUkv-DKNu2Z-24Wp85XRfU/gviz/tq?tqx=out:csv&sheet=Sheet3",
+            4: "https://docs.google.com/spreadsheets/d/1xX-pkRKs0KcyZZPdYdB0OkUkv-DKNu2Z-24Wp85XRfU/gviz/tq?tqx=out:csv&sheet=Sheet4",
+            5: "https://docs.google.com/spreadsheets/d/1xX-pkRKs0KcyZZPdYdB0OkUkv-DKNu2Z-24Wp85XRfU/gviz/tq?tqx=out:csv&sheet=Sheet5",
+        };
+
+        const driverData = {};
+        const speedThreshold = 80;
+
+        function formatDateForComparison(date) {
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = String(date.getFullYear()).slice(-2); // Last two digits of the year
+            return `${day}${month}${year}`;
+        }
+
+        function fetchDriverInfo() {
+            const promises = Object.keys(sheetUrls).map(vehicleNumber => {
+                const ref = firebase.database().ref(`Vehicle${vehicleNumber}`);
+                return ref.once('value').then(snapshot => {
+                    const data = snapshot.val();
+                    driverData[vehicleNumber] = {
+                        name: data.Name,
+                        photo: data.PhotoUrl,
+                        overspeedDistance: 0
+                    };
+                });
+            });
+
+            return Promise.all(promises);
+        }
+
+        function fetchSheetData(url, formattedDates, callback) {
+            google.charts.load('current', { packages: ['corechart'] });
+            google.charts.setOnLoadCallback(() => {
+                const query = new google.visualization.Query(url);
+                query.send(response => {
+                    if (response.isError()) {
+                        console.error("Error fetching sheet data:", response.getMessage());
+                        return;
+                    }
+
+                    const dataTable = response.getDataTable();
+                    const coordinates = [];
+                    const speeds = [];
+
+                    for (let rowIndex = 0; rowIndex < dataTable.getNumberOfRows(); rowIndex++) {
+                        const latitude = parseFloat(dataTable.getValue(rowIndex, 0));
+                        const longitude = parseFloat(dataTable.getValue(rowIndex, 1));
+                        const sheetDate = dataTable.getValue(rowIndex, 2);
+                        const speed = parseFloat(dataTable.getValue(rowIndex, 4));
+
+                        if (formattedDates.includes(sheetDate) && !isNaN(latitude) && !isNaN(longitude) && !isNaN(speed) &&
+                            latitude !== 0.0 && latitude !== 1.0 && longitude !== 0.0 && longitude !== 1.0) {
+                            coordinates.push({ lat: latitude, lng: longitude });
+                            speeds.push(speed);
+                        }
+                    }
+
+                    callback({ coordinates, speeds });
+                });
+            });
+        }
+
+        function calculateOverspeedDistance(coordinates, speeds, threshold) {
+            let distance = 0;
+            for (let i = 1; i < coordinates.length; i++) {
+                const prev = coordinates[i - 1];
+                const current = coordinates[i];
+                const speed = speeds[i];
+
+                if (speed > threshold) {
+                    distance += haversineDistance(prev, current);
+                }
+            }
+            return distance.toFixed(2); // Return distance in km
+        }
+
+        function haversineDistance(coord1, coord2) {
+            const toRad = angle => (Math.PI / 180) * angle;
+            const R = 6371; // Earth's radius in km
+            const dLat = toRad(coord2.lat - coord1.lat);
+            const dLng = toRad(coord2.lng - coord1.lng);
+
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(coord1.lat)) * Math.cos(toRad(coord2.lat)) * Math.sin(dLng / 2) ** 2;
+
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        async function updateRankings() {
+            const period = document.getElementById("period").value;
+
+            const baseDate = new Date();
+            const formattedDates = getDateRange(period, baseDate);
+
+            await fetchDriverInfo();
+
+            const promises = Object.keys(sheetUrls).map(vehicleNumber => {
+                return new Promise(resolve => {
+                    fetchSheetData(sheetUrls[vehicleNumber], formattedDates, ({ coordinates, speeds }) => {
+                        const overspeedDistance = calculateOverspeedDistance(coordinates, speeds, speedThreshold);
+                        driverData[vehicleNumber].overspeedDistance = overspeedDistance;
+                        resolve();
+                    });
+                });
+            });
+
+            await Promise.all(promises);
+
+            displayRankings();
+        }
+
+        function getDateRange(period, baseDate) {
+            const dates = [];
+            let startDate = new Date(baseDate);
+
+            if (period === "week") {
+                startDate.setDate(baseDate.getDate() - 6); // Last 7 days
+            } else if (period === "month") {
+                startDate.setDate(baseDate.getDate() - 29); // Last 30 days
+            } else if (period === "day") {
+                // For today
+            }
+
+            while (startDate <= baseDate) {
+                dates.push(formatDateForComparison(startDate));
+                startDate.setDate(startDate.getDate() + 1);
+            }
+
+            return dates;
+        }
+
+        function displayRankings() {
+            const rankingContainer = document.getElementById("ranking-container");
+            rankingContainer.innerHTML = "";
+
+            // Sort the drivers by overspeed distance in ascending order (longer distance gets lower rank)
+            const sortedDrivers = Object.values(driverData).sort((a, b) => a.overspeedDistance - b.overspeedDistance);
+
+            sortedDrivers.forEach((driver, rank) => {
+                const driverDiv = document.createElement("div");
+                driverDiv.className = "driver";
+
+                driverDiv.innerHTML = `
+            <img src="${driver.photo}" alt="${driver.name}">
+            <div class="driver-info">
+                <strong>Rank ${rank + 1}: ${driver.name}</strong>
+                <span>Overspeed Distance: ${driver.overspeedDistance} km</span>
+            </div>
+        `;
+
+                rankingContainer.appendChild(driverDiv);
+            });
+        }
+
+        window.onload = updateRankings;
+    </script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Vehicle Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f5;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .menu {
+    position: fixed; /* Ensures the menu stays fixed in place */
+    top: 20px; /* Distance from the top */
+    left: 20px; /* Distance from the left */
+    z-index: 1000; /* Ensures the menu is above other elements */
+    display: flex; /* For alignment consistency */
+    justify-content: center;
+    align-items: center;
+}
+
+.dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown .dropbtn {
+    background-color: #4CAF50; /* Button color */
+    color: white;
+    padding: 10px 20px; /* Increased padding for consistency */
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 5px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow for better visibility */
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    left: 0; /* Align the dropdown menu with the button */
+    top: 100%; /* Position it directly below the button */
+    background-color: #f9f9f9;
+    min-width: 160px;
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+    z-index: 1;
+    border-radius: 5px;
+}
+
+.dropdown-content a {
+    color: black;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+    font-size: 14px; /* Slightly smaller text */
+    text-align: left;
+}
+
+.dropdown-content a:hover {
+    background-color: #f1f1f1;
+}
+
+.dropdown:hover .dropdown-content {
+    display: block; /* Shows dropdown on hover */
+}
+
+.dropdown:hover .dropbtn {
+    background-color: #3e8e41; /* Change button color on hover */
+}
+
+        .container {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+            width: 420px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #333333;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            position: relative;
+        }
+
+        .data-label {
+            font-weight: bold;
+            color: #444;
+            width: 40%;
+            text-align: left;
+        }
+
+        .data-value {
+            flex-grow: 1;
+            margin-left: 10px;
+            color: #555;
+            text-align: left;
+            overflow-wrap: break-word;
+        }
+
+        #driver-photo {
+            display: block;
+            margin: 15px auto;
+            max-width: 100%;
+            max-height: 200px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+            button:hover {
+                opacity: 0.9;
+            }
+
+        .edit-button {
+            background-color: #1e90ff;
+            color: white;
+            margin-left: 10px;
+            transition: all 0.3s ease;
+        }
+
+            .edit-button:hover {
+                background-color: #1c86e3;
+                transform: scale(1.05);
+            }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: green;
+        }
+
+        .dropdown {
+            position: absolute;
+            z-index: 1000;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            margin-top: 45px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+        }
+
+            .dropdown select {
+                width: 100%;
+                padding: 10px;
+                border: none;
+                outline: none;
+            }
+    </style>
+     </style>
+    </head>
+    <body>
+      
+      <div class="menu">
+        <div class="dropdown">
+            <button class="dropbtn">Menu</button>
+            <div class="dropdown-content">
+                <a href="Home_Page.html" id="home-menu">Home</a>
+                <a href="Map_Vehicle_Page.html" id="map-menu">Map</a>
+                <a href="Vehicle_History_Page.html" id="Vehicle-History-menu">Vehicle History</a>
+                <a href="#" id="vehicle-info-menu">Vehicle Info</a>
+                <a href="Drivers Score_Page.html" id="driver-score-menu">Driver's Score</a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-storage.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h2>Vehicle Details</h2>
+
+    <select id="vehicle-picker">
+      <option value="" disabled selected>Choose your vehicle</option>
+      <option value="Vehicle1">Vehicle 1</option>
+      <option value="Vehicle2">Vehicle 2</option>
+      <option value="Vehicle3">Vehicle 3</option>
+      <option value="Vehicle4">Vehicle 4</option>
+      <option value="Vehicle5">Vehicle 5</option>
+    </select>
+
+    <div class="data-row" id="carPlateRow">
+      <span class="data-label">Vehicle Plate:</span>
+      <span class="data-value" id="carPlate">-</span>
+      <button class="edit-button" onclick="editDetail('CarPlate')">Edit</button>
+    </div>
+    <div class="data-row" id="carTypeRow">
+      <span class="data-label">Vehicle Type:</span>
+      <span class="data-value" id="carType">-</span>
+      <button class="edit-button" onclick="editCarType()">Edit</button>
+    </div>
+    <div class="data-row" id="nameRow">
+      <span class="data-label">Driver Name:</span>
+      <span class="data-value" id="name">-</span>
+      <button class="edit-button" onclick="editDetail('Name')">Edit</button>
+    </div>
+    <div class="data-row" id="phoneNumberRow">
+      <span class="data-label">Phone Number:</span>
+      <span class="data-value" id="phoneNumber">-</span>
+      <button class="edit-button" onclick="editDetail('PhoneNumber')">Edit</button>
+    </div>
+    <div class="data-row" id="tripRow">
+      <span class="data-label">Trip:</span>
+      <span class="data-value" id="trip">-</span>
+      <button class="edit-button" onclick="editTrip()">Edit</button>
+    </div>
+    <div class="data-row" id="photoRow">
+      <span class="data-label">Driver Photo:</span>
+      <img id="driver-photo" src="" alt="Driver Photo" style="display:none; max-height: 100px; max-width: 100px;">
+      <button class="edit-button" onclick="editPhoto()">Edit</button>
+      <input type="file" id="photoUploader" style="display:none;">
+      <button id="confirmUploadBtn" class="edit-button" style="display:none;" onclick="confirmUpload()">Confirm Upload</button>
+    </div>
+
+    <p class="message" id="message"></p>
+  </div>
+
+  <script>
+    // Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyC2nQ0q5hZnFbu33UFuDGXWZZwn6tUUdkM",
+      authDomain: "ambulancetracker-f0b9c.firebaseapp.com",
+      databaseURL: "https://ambulancetracker-f0b9c-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "ambulancetracker-f0b9c",
+      storageBucket: "ambulancetracker-f0b9c.appspot.com",
+      messagingSenderId: "972927951327",
+      appId: "1:972927951327:web:2f4e87fda6aa0dbb4c246a"
+    };
+
+    // Initialize Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    const vehiclePicker = document.getElementById('vehicle-picker');
+    const fields = {
+      carPlate: document.getElementById('carPlate'),
+      carType: document.getElementById('carType'),
+      name: document.getElementById('name'),
+      phoneNumber: document.getElementById('phoneNumber'),
+      trip: document.getElementById('trip'),
+      photoUrl: document.getElementById('driver-photo')
+    };
+    const messageDiv = document.getElementById('message');
+
+    let currentVehicle = null;
+    let originalData = {};
+
+    // Fetch and display data
+    vehiclePicker.addEventListener('change', () => {
+      currentVehicle = vehiclePicker.value;
+      fetchVehicleData(currentVehicle);
+    });
+
+    function fetchVehicleData(vehicle) {
+      const dbRef = database.ref(vehicle);
+
+      dbRef.once('value').then((snapshot) => {
+        const data = snapshot.val();
+
+        if (data) {
+          fields.carPlate.textContent = data.CarPlate || '-';
+          fields.carType.textContent = data.CarType || '-';
+          fields.name.textContent = data.Name || '-';
+          fields.phoneNumber.textContent = data.PhoneNumber || '-';
+          fields.trip.textContent = data.Trip || '-';
+
+          if (data.PhotoUrl) {
+            fields.photoUrl.src = data.PhotoUrl;
+            fields.photoUrl.style.display = 'block';
+          } else {
+            fields.photoUrl.style.display = 'none';
+          }
+
+          originalData = { ...data };
+          messageDiv.textContent = '';
+        } else {
+          resetFields();
+          messageDiv.textContent = 'No data found for this vehicle.';
+        }
+      });
+    }
+
+    function editDetail(field) {
+      const newValue = prompt(`Edit ${field}`, originalData[field] || '');
+
+      if (newValue !== null) {
+        const updatedData = { ...originalData, [field]: newValue };
+        updateVehicleData(currentVehicle, updatedData);
+      }
+    }
+
+    function editCarType() {
+      const validTypes = ["Car", "Van", "Mini Bus", "Bus"];
+      const dropdown = document.createElement('select');
+      dropdown.className = 'dropdown';
+
+      validTypes.forEach(type => {
+        const option = document.createElement('option');
+        option.value = type;
+        option.textContent = type;
+        dropdown.appendChild(option);
+      });
+
+      dropdown.value = originalData.CarType || '';
+
+      const carTypeRow = document.getElementById('carTypeRow');
+
+      if (carTypeRow) {
+        const existingDropdown = carTypeRow.querySelector('.dropdown');
+        if (existingDropdown) {
+          carTypeRow.removeChild(existingDropdown);
+        }
+
+        carTypeRow.appendChild(dropdown);
+
+        dropdown.addEventListener('change', () => {
+          const selectedType = dropdown.value;
+          carTypeRow.removeChild(dropdown);
+
+          if (selectedType !== originalData.CarType) {
+            const updatedData = { ...originalData, CarType: selectedType };
+            updateVehicleData(currentVehicle, updatedData);
+            fields.carType.textContent = selectedType;
+          } else {
+            fields.carType.textContent = originalData.CarType;
+          }
+        });
+
+        document.addEventListener('click', function handleClickOutside(event) {
+          if (!carTypeRow.contains(event.target)) {
+            carTypeRow.removeChild(dropdown);
+            document.removeEventListener('click', handleClickOutside);
+          }
+        });
+
+        dropdown.style.display = 'block';
+      }
+    }
+
+    function editTrip() {
+      const tripOptions = ["Main Campus - Eng Campus", "Eng Campus - Main Campus"];
+      const dropdown = document.createElement('select');
+      dropdown.className = 'dropdown';
+
+      tripOptions.forEach(trip => {
+        const option = document.createElement('option');
+        option.value = trip;
+        option.textContent = trip;
+        dropdown.appendChild(option);
+      });
+
+      dropdown.value = originalData.Trip || '';
+
+      const tripRow = document.getElementById('tripRow');
+
+      if (tripRow) {
+        const existingDropdown = tripRow.querySelector('.dropdown');
+        if (existingDropdown) {
+          tripRow.removeChild(existingDropdown);
+        }
+
+        tripRow.appendChild(dropdown);
+
+        dropdown.addEventListener('change', () => {
+          const selectedTrip = dropdown.value;
+          tripRow.removeChild(dropdown);
+
+          if (selectedTrip !== originalData.Trip) {
+            const updatedData = { ...originalData, Trip: selectedTrip };
+            updateVehicleData(currentVehicle, updatedData);
+            fields.trip.textContent = selectedTrip;
+          } else {
+            fields.trip.textContent = originalData.Trip;
+          }
+        });
+
+        document.addEventListener('click', function handleClickOutside(event) {
+          if (!tripRow.contains(event.target)) {
+            tripRow.removeChild(dropdown);
+            document.removeEventListener('click', handleClickOutside);
+          }
+        });
+
+        dropdown.style.display = 'block';
+      }
+    }
+
+    let selectedFile = null; // Variable to hold the selected file temporarily
+
+    function editPhoto() {
+      const photoUploader = document.getElementById('photoUploader');
+      const confirmUploadBtn = document.getElementById('confirmUploadBtn');
+  
+      // Show the file input and confirm button
+      photoUploader.style.display = 'block';
+      confirmUploadBtn.style.display = 'block';
+
+      // Handle file selection
+      photoUploader.addEventListener('change', (event) => {
+        selectedFile = event.target.files[0]; // Save the selected file
+        if (selectedFile) {
+          // Show the selected image as a preview (optional)
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            document.getElementById('driver-photo').src = e.target.result;
+            document.getElementById('driver-photo').style.display = 'block';
+          };
+          reader.readAsDataURL(selectedFile);
+        }
+      });
+    }
+
+    function confirmUpload() {
+      const confirmUploadBtn = document.getElementById('confirmUploadBtn');
+      const photoUploader = document.getElementById('photoUploader');
+      const messageDiv = document.getElementById('message');
+
+      if (selectedFile) {
+        const storageRef = firebase.storage().ref();
+        const fileRef = storageRef.child(`vehicle_photos/${currentVehicle}.jpg`);
+
+        // Upload the file to Firebase Storage
+        fileRef.put(selectedFile).then(async (snapshot) => {
+          const downloadUrl = await fileRef.getDownloadURL();
+
+          // Update the database with the new photo URL
+          const updatedData = { ...originalData, PhotoUrl: downloadUrl };
+          await updateVehicleData(currentVehicle, updatedData);
+
+          // Update UI with the new photo
+          fields.photoUrl.src = downloadUrl;
+          fields.photoUrl.style.display = 'block';
+
+          // Hide the photo uploader and reset the form
+          photoUploader.style.display = 'none';
+          confirmUploadBtn.style.display = 'none';
+          selectedFile = null; // Reset selected file
+          messageDiv.textContent = 'Photo updated successfully!';
+        }).catch((error) => {
+          console.error('Error uploading photo:', error);
+          messageDiv.textContent = 'Failed to upload photo.';
+        });
+      } else {
+        messageDiv.textContent = 'Please select a photo first.';
+      }
+    }
+
+    function updateVehicleData(vehicle, data) {
+      const dbRef = database.ref(vehicle);
+
+      dbRef.set(data)
+        .then(() => {
+          messageDiv.textContent = 'Data updated successfully!';
+          fetchVehicleData(vehicle);
+        })
+        .catch((error) => {
+          console.error('Error updating data:', error);
+          messageDiv.textContent = 'Failed to update data.';
+        });
+    }
+
+    function resetFields() {
+      fields.carPlate.textContent = '-';
+      fields.carType.textContent = '-';
+      fields.name.textContent = '-';
+      fields.phoneNumber.textContent = '-';
+      fields.trip.textContent = '-';
+      fields.photoUrl.style.display = 'none';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vehicle Management</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+  menu {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+    }
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .dropdown .dropbtn {
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px 16px;
+      font-size: 16px;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #f9f9f9;
+      min-width: 160px;
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      z-index: 1;
+    }
+    .dropdown-content a {
+      color: black;
+      padding: 12px 16px;
+      text-decoration: none;
+      display: block;
+    }
+    .dropdown-content a:hover {background-color: #f1f1f1}
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+    .dropdown:hover .dropbtn {
+      background-color: #3e8e41;
+    }
+    .card {
+      display: inline-block;
+      background-color: #f9f9f9;
+      padding: 20px;
+      border-radius: 5px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      margin-right: 20px;
+      width: calc(50% - 20px);
+      text-align: center;
+    }
+    h1 {
+      margin-left: 70px; /* Add this line to adjust the title position */
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px;
+      text-align: left;
+      border: 1px solid #ddd;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    .status-active {
+      color: orange;
+    }
+    .status-breakdown {
+      color: red;
+    }
+    .button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-block;
+    }
+    .button[disabled] {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+    .button:hover:not([disabled]) {
+      background-color: #0056b3;
+    }
+  </style>
+  </head>
+  <body>
+    <div class="menu">
+      <div class="dropdown">
+        <button class="dropbtn">Menu</button>
+        <div class="dropdown-content">
+          <a href="#" id="home-menu">Home</a>
+          <a href="Map_Vehicle_Page.html" id="map-menu">Map</a>
+          <a href="Vehicle_History_Page.html" id="Vehicle-History-menu">Vehicle History</a>
+          <a href="Vehicle_Info_Page.html" id="vehicle-info-menu">Vehicle Info</a>
+          <a href="Drivers Score_Page.html" id="driver-score-menu">Driver's Score</a>
+        </div>
+      </div>
+    </div>
+  <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+  <script>
+    // Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyC2nQ0q5hZnFbu33UFuDGXWZZwn6tUUdkM",
+      authDomain: "ambulancetracker-f0b9c.firebaseapp.com",
+      databaseURL: "https://ambulancetracker-f0b9c-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "ambulancetracker-f0b9c",
+      storageBucket: "ambulancetracker-f0b9c.appspot.com",
+      messagingSenderId: "972927951327",
+      appId: "1:972927951327:web:2f4e87fda6aa0dbb4c246a",
+      measurementId: "G-TFR7LZYHSC"
+    };
+
+    // Initialize Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // Telegram Bot Configuration
+    const telegramBotToken = "8008884697:AAErBAGHM5T1rw2dSXPSoVNUZ4HTzl-7nMI";
+    const chatId = "728976082";
+
+    // Vehicle keys to display
+    const specificVehicles = ["Vehicle1", "Vehicle2", "Vehicle3", "Vehicle4", "Vehicle5"];
+    let vehicleData = {};
+
+    // Fetch specific vehicles and display in the table
+    document.addEventListener('DOMContentLoaded', function () {
+      fetchSpecificVehicles();
+    });
+
+    // Fetch vehicles and listen to real-time updates
+    function fetchSpecificVehicles() {
+      const dbRef = database.ref();
+      const tableBody = document.getElementById('vehicleTable');
+
+      dbRef.on('value', (snapshot) => {
+        vehicleData = snapshot.val();
+        tableBody.innerHTML = ''; // Clear the table
+
+        specificVehicles.forEach((vehicleKey) => {
+          if (vehicleData && vehicleData[vehicleKey]) {
+            const vehicleDataObj = vehicleData[vehicleKey];
+            addVehicleToTable(vehicleKey, vehicleDataObj);
+          }
+        });
+
+        if (tableBody.innerHTML === '') {
+          tableBody.innerHTML = '<tr><td colspan="5">No vehicles found.</td></tr>';
+        }
+
+        updateVehicleCounts(); // Update overview counts
+      });
+    }
+
+    // Add a vehicle to the table
+    function addVehicleToTable(vehicleId, data) {
+      const tableBody = document.getElementById('vehicleTable');
+      const status = data.status || "N/A"; // Default status if undefined
+
+      const row = `
+        <tr id="vehicle-${vehicleId}">
+          <td>${vehicleId}</td>
+          <td>${data.CarPlate || 'Unknown'}</td>
+          <td>${data.CarType || 'Unknown'}</td>
+          <td>
+            <select class="status-dropdown" id="status-${vehicleId}" onchange="updateVehicleStatus('${vehicleId}')">
+              <option value="active" ${status === 'active' ? 'selected' : ''}>Active</option>
+              <option value="breakdown" ${status === 'breakdown' ? 'selected' : ''}>Breakdown</option>
+              <option value="on-standby" ${status === 'on-standby' ? 'selected' : ''}>On-Standby</option>
+            </select>
+          </td>
+          <td id="action-${vehicleId}">
+            ${status === 'breakdown' ? `<button class="action-button" onclick="takeAction('${vehicleId}')">Take Action</button>` : 'Take Action'}
+          </td>
+        </tr>`;
+      tableBody.innerHTML += row;
+    }
+
+    // Function to determine action message based on status
+    function getActionMessage(status) {
+      if (!status) return "N/A";
+      status = status.toLowerCase();
+      if (status === "active") {
+        return "On-standby";
+      } else if (status === "breakdown") {
+        return `<button class="action-button" onclick="takeAction()">Take Action</button>`;
+      } else {
+        return "N/A";
+      }
+    }
+
+    // Update vehicle status in Firebase
+    function updateVehicleStatus(vehicleId) {
+      const newStatus = document.getElementById(`status-${vehicleId}`).value;
+      const vehicleRef = database.ref(vehicleId);
+
+      vehicleRef.update({
+        status: newStatus
+      }).then(() => {
+        alert(`Vehicle ${vehicleId} status updated to "${newStatus}"`);
+
+         // Update the Action column directly
+         document.getElementById(`action-${vehicleId}`).innerHTML =
+          newStatus === 'breakdown' ? `<button class="action-button" onclick="takeAction('${vehicleId}')">Take Action</button>` : 'Take Action';
+      }).catch((error) => {
+        alert(`Failed to update status: ${error.message}`);
+      });
+    }
+
+    function takeAction(vehicleId) {
+  const vehicleDataObj = vehicleData[vehicleId];
+  if (!vehicleDataObj) return;
+
+  // Find an on-standby vehicle
+  let standbyVehicle = null;
+  for (const [key, data] of Object.entries(vehicleData)) {
+    if (data.status === 'on-standby') {
+      standbyVehicle = { id: key, data };
+      break;
+    }
+  }
+
+  if (standbyVehicle) {
+    const standbyPlate = standbyVehicle.data.CarPlate || "Unknown";
+    const standbyType = standbyVehicle.data.CarType || "Unknown";
+
+    // Update the status of the on-standby vehicle to active
+    const standbyRef = database.ref(standbyVehicle.id);
+    standbyRef.update({ status: 'active' })
+      .then(() => {
+        alert(`Standby vehicle ${standbyVehicle.id} (${standbyType}, ${standbyPlate}) activated.`);
+      })
+      .catch(error => {
+        console.error('Error activating standby vehicle:', error);
+        alert('Error activating standby vehicle.');
+      });
+
+    // Construct the alert message
+    const message = `🚨 Vehicle Breakdown Alert!\n\nVehicle: ${vehicleId}\nPlate Number: ${vehicleDataObj.CarPlate || 'Unknown'}\nAction: Please take vehicle (${standbyType}, ${standbyPlate}).`;
+
+    // Send the alert message via Telegram
+    fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: message
+      })
+    }).then(response => {
+      if (response.ok) {
+        alert(`Notification sent to driver: ${message}`);
+      } else {
+        alert('Failed to send notification.');
+      }
+    }).catch(error => {
+      console.error('Error sending notification:', error);
+      alert('Error sending notification.');
+    });
+  } else {
+    alert('No standby vehicle available.');
+  }
+}
+
+    // Update vehicle counts for overview cards
+    function updateVehicleCounts() {
+      let activeCount = 0;
+      let breakdownCount = 0;
+      let standbyCount = 0;
+
+      specificVehicles.forEach((vehicleKey) => {
+        const data = vehicleData[vehicleKey];
+        if (data) {
+          if (data.status === 'active') activeCount++;
+          if (data.status === 'breakdown') breakdownCount++;
+          if (data.status === 'on-standby') standbyCount++;
+        }
+      });
+
+      // Update the overview cards with the counts
+      document.getElementById('onRoadCount').textContent = activeCount;
+      document.getElementById('onRoadDetails').textContent = `${activeCount} Active | ${standbyCount} On-standby`;
+      document.getElementById('damageCount').textContent = breakdownCount;
+      document.getElementById('damageDetails').textContent = `${breakdownCount} Repairing | 0 Queuing`;
+    }
+  </script>
+</head>
+<body>
+  <h1>Vehicle Management</h1>
+
+  <!-- Overview Cards -->
+  <div class="header">
+    <div class="card">
+      <h3>Vehicle On-road</h3>
+      <span id="onRoadCount">0</span>
+      <p id="onRoadDetails">0 Active | 0 On-standby</p>
+    </div>
+    <div class="card">
+      <h3>Vehicle Damage</h3>
+      <span id="damageCount">0</span>
+      <p id="damageDetails">0 Repairing | 0 Queuing</p>
+    </div>
+  </div>
+
+  <!-- Vehicle Table -->
+  <h2>Vehicle Status</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Vehicle</th>
+        <th>Plate No.</th>
+        <th>Vehicle Type</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="vehicleTable">
+      <tr><td colspan="5">Loading vehicles...</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>
